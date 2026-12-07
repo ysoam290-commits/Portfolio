@@ -1,6 +1,13 @@
 import { useRef, useState } from 'react';
 import { ArrowUpRight, Github, Mail, MapPin, Send } from 'lucide-react';
+import emailjs from '@emailjs/browser';
 import { personalInfo } from '../data/portfolioData';
+
+const emailJsConfig = {
+  serviceId: import.meta.env.VITE_EMAILJS_SERVICE_ID,
+  templateId: import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+  publicKey: import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
+};
 
 export default function Contact() {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
@@ -17,54 +24,27 @@ export default function Contact() {
     setNotice('');
     setSendFailed(false);
 
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(`https://formsubmit.co/ajax/${personalInfo.email}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          name: form.name,
-          email: form.email,
-          _replyto: form.email,
-          subject: form.subject,
-          message: form.message,
-          _subject: `Portfolio message: ${form.subject}`,
-          _template: 'table',
-        }),
-      });
-      let result;
-      try {
-        result = await response.json();
-      } catch {
-        if (response.status === 524) {
-          throw new Error('FormSubmit timed out (Cloudflare 524). Delivery was not confirmed; check your inbox before trying again.');
-        }
-        const code = response.status ? ` (${response.status})` : '';
-        throw new Error(`The form service returned an unreadable response${code}. Your message was not confirmed.`);
-      }
-      const confirmed = result?.success === true || result?.success === 'true';
-      if (!response.ok || !confirmed) {
-        if (/activation/i.test(result?.message || '')) {
-          throw new Error(`FormSubmit requires activation. Check ${personalInfo.email} for its activation email and confirm the form before accepting messages.`);
-        }
-        throw new Error(result?.message || `The form service did not confirm delivery${response.status ? ` (${response.status})` : ''}. Please try again later.`);
+      const missingConfig = Object.values(emailJsConfig).some((value) => !value?.trim());
+      if (missingConfig) {
+        throw new Error('EmailJS is not configured. Add your Service ID, Template ID, and Public Key to the project root .env file, then restart the dev server.');
       }
 
+      await emailjs.send(emailJsConfig.serviceId, emailJsConfig.templateId, {
+        from_name: form.name,
+        from_email: form.email,
+        reply_to: form.email,
+        subject: form.subject,
+        message: form.message,
+        to_email: personalInfo.email,
+      }, { publicKey: emailJsConfig.publicKey });
+
       setForm({ name: '', email: '', subject: '', message: '' });
-      setNotice(result?.message || 'Your message was sent successfully.');
+      setNotice('Your message was sent successfully.');
     } catch (error) {
       setSendFailed(true);
-      if (error.name === 'AbortError') {
-        setNotice('The request timed out. Delivery was not confirmed; please check your inbox before trying again.');
-      } else if (!navigator.onLine) {
-        setNotice('You appear to be offline. Reconnect and try sending your message again.');
-      } else {
-        setNotice(error.message || 'The message could not be sent. Please try again or email me directly.');
-      }
+      setNotice(error?.text || error?.message || 'EmailJS could not send your message. Check the EmailJS template settings and try again.');
     } finally {
-      window.clearTimeout(timeoutId);
       submissionInProgress.current = false;
       setSending(false);
     }

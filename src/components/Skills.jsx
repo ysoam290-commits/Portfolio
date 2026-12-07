@@ -33,7 +33,7 @@ export default function Skills() {
   const CategoryIcon = iconMap[selected.icon] || Monitor;
 
   return <section id="skills" className="section-wrap section-surface">
-    <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8 sm:py-32">
+    <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8 sm:py-32 font-bold">
       <div className="section-kicker"><span>02</span> THE TOOLKIT</div>
       <div className="mt-7 flex flex-col gap-4 md:flex-row md:items-end md:justify-between"><h2 className="section-heading max-w-xl">The right tools for <span className="text-lime">the job.</span></h2><p className="max-w-md text-sm leading-7 text-slate-400">Explore the languages, frameworks, and tools I use to build practical web experiences.</p></div>
 
