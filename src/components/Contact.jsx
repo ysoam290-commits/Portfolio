@@ -25,9 +25,15 @@ export default function Contact() {
     setSendFailed(false);
 
     try {
-      const missingConfig = Object.values(emailJsConfig).some((value) => !value?.trim());
-      if (missingConfig) {
-        throw new Error('EmailJS is not configured. Add your Service ID, Template ID, and Public Key to the project root .env file, then restart the dev server.');
+      const missingConfig = Object.entries(emailJsConfig)
+        .filter(([, value]) => typeof value !== 'string' || !value.trim())
+        .map(([key]) => ({
+          serviceId: 'VITE_EMAILJS_SERVICE_ID',
+          templateId: 'VITE_EMAILJS_TEMPLATE_ID',
+          publicKey: 'VITE_EMAILJS_PUBLIC_KEY',
+        }[key]));
+      if (missingConfig.length > 0) {
+        throw new Error(`EmailJS is not configured. Missing: ${missingConfig.join(', ')}. For local development, add them to the project root .env and restart Vite. On Vercel, add them in Project Settings → Environment Variables for the deployment environment, then redeploy.`);
       }
 
       await emailjs.send(emailJsConfig.serviceId, emailJsConfig.templateId, {
